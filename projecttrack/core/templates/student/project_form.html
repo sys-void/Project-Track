@@ -1,0 +1,69 @@
+
+{% extends 'base.html' %}
+
+{% block title %}New Project — ProjectTrack{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <p class="text-secondary mb-1">Student</p>
+    <h2 class="fw-bold">Create project</h2>
+    <p class="text-secondary">
+        Enter the information required for the initial project submission.
+    </p>
+</div>
+
+<form method="post" class="card p-4">
+    {% csrf_token %}
+
+    <label class="form-label">Project title</label>
+    <input
+        class="form-control mb-3"
+        name="title"
+        required
+    >
+
+    <label class="form-label">Problem statement</label>
+    <textarea
+        class="form-control mb-3"
+        name="problem_statement"
+        rows="4"
+        required
+    ></textarea>
+
+    <label class="form-label">Objectives</label>
+    <textarea
+        class="form-control mb-3"
+        name="objectives"
+        rows="3"
+    ></textarea>
+
+    <label class="form-label">Tech stack</label>
+    <textarea
+        class="form-control mb-3"
+        name="tech_stack"
+        rows="2"
+        placeholder="Django, MariaDB, HTML, CSS, JavaScript..."
+        required
+    ></textarea>
+
+    <label class="form-label">User workflow</label>
+    <textarea
+        class="form-control mb-4"
+        name="user_workflow"
+        rows="5"
+        required
+    ></textarea>
+
+    <div>
+        <button type="submit" class="btn btn-dark">
+            Create project
+        </button>
+
+        <a class="btn btn-link"
+           href="{% url 'student_dashboard' %}">
+            Cancel
+        </a>
+    </div>
+</form>
+{% endblock %}
+

@@ -1,0 +1,499 @@
+
+{% extends 'base.html' %}
+
+{% block title %}{{ project.title }} — ProjectTrack{% endblock %}
+
+{% block content %}
+
+<!-- Project Header -->
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <span class="badge bg-dark mb-2">{{ project.status }}</span>
+
+        <h2 class="fw-bold mb-1">{{ project.title }}</h2>
+
+        <p class="text-secondary mb-0">
+            Student: {{ project.student_name }}
+            · Supervisor: {{ project.supervisor_name|default:'Not assigned' }}
+        </p>
+    </div>
+
+    {% if user.role == 'TEACHER' %}
+        <a class="btn btn-outline-dark"
+           href="{% url 'teacher_dashboard' %}">
+            Back
+        </a>
+    {% else %}
+        <a class="btn btn-outline-dark"
+           href="{% url 'student_dashboard' %}">
+            Back
+        </a>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-lg-8">
+
+        <!-- Project Information -->
+        <div class="card p-4 mb-3">
+            <h5>Project Information</h5>
+            <hr>
+
+            <h6>Problem Statement</h6>
+            <p>{{ project.problem_statement }}</p>
+
+            <h6>Objectives</h6>
+            <p>{{ project.objectives|default:'—' }}</p>
+
+            <h6>Tech Stack</h6>
+            <p>{{ project.tech_stack }}</p>
+
+            <h6>User Workflow</h6>
+            <p class="preline">{{ project.user_workflow }}</p>
+        </div>
+
+        <!-- Feedback -->
+        <div class="card p-4 mb-3">
+            <h5>Feedback</h5>
+            <hr>
+
+            {% for f in feedback %}
+                <div class="border-bottom py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>{{ f.teacher_name }}</strong>
+
+                        <span class="badge bg-light text-dark">
+                            {{ f.decision }}
+                        </span>
+                    </div>
+
+                    <p class="mb-0 mt-2">{{ f.feedback_text }}</p>
+                </div>
+            {% empty %}
+                <p class="text-secondary mb-0">
+                    No feedback yet.
+                </p>
+            {% endfor %}
+        </div>
+
+        <!-- Progress Updates -->
+        <div class="card p-4 mb-3">
+            <h5>Progress Updates</h5>
+            <hr>
+
+            {% for p in progress %}
+                <div class="border-bottom py-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ p.progress_percentage }}%</strong>
+
+                        <small class="text-secondary">
+                            {{ p.submitted_at }}
+                        </small>
+                    </div>
+
+                    <p class="mb-1 mt-2">{{ p.description }}</p>
+
+                    {% if p.blockers %}
+                        <small class="text-secondary">
+                            Blockers: {{ p.blockers }}
+                        </small>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-secondary mb-0">
+                    No progress updates yet.
+                </p>
+            {% endfor %}
+        </div>
+
+        <!-- Evaluation History -->
+        <div class="card p-4 mb-3">
+            <h5>Evaluation History</h5>
+            <hr>
+
+            {% for e in evaluations %}
+                <div class="border-bottom py-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ e.evaluation_type }}</strong>
+
+                        <span class="badge bg-secondary">
+                            {{ e.marks }} / 100
+                        </span>
+                    </div>
+
+                    <p class="mb-1 mt-2">
+                        {{ e.comments|default:'No comments provided.' }}
+                    </p>
+
+                    <small class="text-secondary">
+                        Evaluated by {{ e.evaluator }}
+                        · {{ e.evaluated_at }}
+                    </small>
+                </div>
+            {% empty %}
+                <p class="text-secondary mb-0">
+                    No evaluations recorded yet.
+                </p>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-lg-4">
+
+        {% if user.role == 'STUDENT' %}
+
+            <!-- Student Actions -->
+            <div class="card p-4 mb-3">
+                <h5>Project Actions</h5>
+                <hr>
+
+                {% if project.status == 'DRAFT' or project.status == 'REVISION_REQUIRED' %}
+                    <form method="post"
+                          action="{% url 'submit_title' project.project_id %}">
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="btn btn-dark w-100">
+                            Submit Title for Review
+                        </button>
+                    </form>
+
+                    <hr>
+                {% endif %}
+
+                <!-- Progress Form -->
+                <form method="post"
+                      action="{% url 'add_progress' project.project_id %}">
+                    {% csrf_token %}
+
+                    <h6>Update Progress</h6>
+
+                    <label class="form-label">Progress Percentage</label>
+
+                    <input
+                        class="form-control mb-2"
+                        name="progress_percentage"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        placeholder="Example: 50"
+                        required
+                    >
+
+                    <textarea
+                        class="form-control mb-2"
+                        name="description"
+                        rows="3"
+                        placeholder="What did you complete?"
+                        required
+                    ></textarea>
+
+                    <input
+                        class="form-control mb-3"
+                        name="blockers"
+                        placeholder="Any blockers? (Optional)"
+                    >
+
+                    <button type="submit"
+                            class="btn btn-outline-dark w-100">
+                        Add Progress
+                    </button>
+                </form>
+
+                <hr>
+
+                <!-- Secure Document Upload -->
+                <h6>Submit Document</h6>
+
+                <form method="post"
+                      enctype="multipart/form-data"
+                      action="{% url 'add_submission' project.project_id %}">
+                    {% csrf_token %}
+
+                    <label class="form-label">Submission Type</label>
+
+                    <select class="form-select mb-2"
+                            name="submission_type"
+                            required>
+                        <option value="INFORMAL_PROPOSAL">
+                            Informal Proposal
+                        </option>
+
+                        <option value="FORMAL_PROPOSAL">
+                            Formal Proposal
+                        </option>
+
+                        <option value="MIDTERM_DOCUMENT">
+                            Midterm Document
+                        </option>
+
+                        <option value="FINAL_DOCUMENT">
+                            Final Document
+                        </option>
+
+                        <option value="VIVA_PRESENTATION">
+                            Viva Presentation
+                        </option>
+                    </select>
+
+                    <label class="form-label">Choose File</label>
+
+                    <input
+                        class="form-control mb-2"
+                        type="file"
+                        name="document"
+                        accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.gif,.webp"
+                        required
+                    >
+
+                    <small class="text-secondary d-block mb-3">
+                        Maximum file size: 10 MB.
+
+                        Accepted formats:
+                        PDF, DOC, DOCX, PPT, PPTX, TXT and common images.
+                    </small>
+
+                    <button type="submit"
+                            class="btn btn-outline-dark w-100">
+                        Upload Document
+                    </button>
+                </form>
+            </div>
+
+        {% else %}
+
+            <!-- Teacher Review -->
+            <div class="card p-4 mb-3">
+                <h5>Review Project</h5>
+                <hr>
+
+                <form method="post"
+                      action="{% url 'review_project' project.project_id %}">
+                    {% csrf_token %}
+
+                    <label class="form-label">Decision</label>
+
+                    <select class="form-select mb-2"
+                            name="decision"
+                            required>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REVISION_REQUIRED">
+                            Revision Required
+                        </option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+
+                    <textarea
+                        class="form-control mb-3"
+                        name="feedback"
+                        rows="4"
+                        placeholder="Write your feedback..."
+                        required
+                    ></textarea>
+
+                    <button type="submit"
+                            class="btn btn-dark w-100">
+                        Save Review
+                    </button>
+                </form>
+            </div>
+
+            <!-- Viva Scheduling -->
+            <div class="card p-4 mb-3">
+                <h5>Schedule Viva</h5>
+                <hr>
+
+                <form method="post"
+                      action="{% url 'schedule_viva' project.project_id %}">
+                    {% csrf_token %}
+
+                    <label class="form-label">Viva Date</label>
+
+                    <input
+                        class="form-control mb-2"
+                        type="date"
+                        name="scheduled_date"
+                        required
+                    >
+
+                    <label class="form-label">Time</label>
+
+                    <div class="row g-2">
+                        <div class="col">
+                            <input
+                                class="form-control"
+                                type="time"
+                                name="start_time"
+                                required
+                            >
+                        </div>
+
+                        <div class="col">
+                            <input
+                                class="form-control"
+                                type="time"
+                                name="end_time"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <input
+                        class="form-control my-2"
+                        name="venue"
+                        placeholder="Venue (Optional)"
+                    >
+
+                    <button type="submit"
+                            class="btn btn-outline-dark w-100">
+                        Schedule Viva
+                    </button>
+                </form>
+            </div>
+
+            <!-- Evaluation -->
+            <div class="card p-4 mb-3">
+                <h5>Record Evaluation</h5>
+                <hr>
+
+                <form method="post"
+                      action="{% url 'add_evaluation' project.project_id %}">
+                    {% csrf_token %}
+
+                    <label class="form-label">Evaluation Type</label>
+
+                    <select class="form-select mb-2"
+                            name="evaluation_type"
+                            required>
+                        <option value="MIDTERM">Midterm</option>
+                        <option value="VIVA">Viva</option>
+                        <option value="FINAL_REVIEW">Final Review</option>
+                        <option value="POST_PROJECT">Post Project</option>
+                    </select>
+
+                    <label class="form-label">Marks</label>
+
+                    <input
+                        class="form-control mb-2"
+                        type="number"
+                        name="marks"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        placeholder="Marks"
+                        required
+                    >
+
+                    <textarea
+                        class="form-control mb-3"
+                        name="comments"
+                        rows="3"
+                        placeholder="Evaluation comments"
+                    ></textarea>
+
+                    <button type="submit"
+                            class="btn btn-dark w-100">
+                        Record Evaluation
+                    </button>
+                </form>
+            </div>
+
+        {% endif %}
+
+        <!-- Project Submissions -->
+        <div class="card p-4 mb-3">
+            <h5>Project Submissions</h5>
+            <hr>
+
+            {% for s in submissions %}
+                <div class="border-bottom py-3">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>{{ s.submission_type }}</strong>
+
+                        <span class="badge bg-secondary">
+                            Version {{ s.version_number }}
+                        </span>
+                    </div>
+
+                    <p class="mb-1 mt-2 text-break">
+                        <strong>File:</strong>
+                        {{ s.file_name }}
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Submitted by:</strong>
+                        {{ s.submitter }}
+                    </p>
+
+                    <small class="text-secondary d-block mb-2">
+                        {{ s.submitted_at }}
+                    </small>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a
+                            class="btn btn-sm btn-outline-dark"
+                            href="{% url 'download_submission' project.project_id s.submission_id %}">
+                            Download
+                        </a>
+
+                        {% with filename=s.file_name|lower %}
+                            {% if filename|slice:"-4:" == ".pdf" or filename|slice:"-4:" == ".jpg" or filename|slice:"-5:" == ".jpeg" or filename|slice:"-4:" == ".png" or filename|slice:"-4:" == ".gif" or filename|slice:"-5:" == ".webp" %}
+                                <a
+                                    class="btn btn-sm btn-outline-secondary"
+                                    href="{% url 'preview_submission' project.project_id s.submission_id %}"
+                                    target="_blank"
+                                    rel="noopener noreferrer">
+                                    Preview
+                                </a>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+
+                </div>
+            {% empty %}
+                <p class="text-secondary mb-0">
+                    No documents submitted yet.
+                </p>
+            {% endfor %}
+        </div>
+
+        <!-- Viva Information -->
+        <div class="card p-4">
+            <h5>Viva Information</h5>
+            <hr>
+
+            {% if viva %}
+                <p class="mb-1">
+                    <strong>Date:</strong>
+                    {{ viva.scheduled_date }}
+                </p>
+
+                <p class="mb-1">
+                    <strong>Time:</strong>
+                    {{ viva.start_time }} – {{ viva.end_time }}
+                </p>
+
+                {% if viva.venue %}
+                    <p class="mb-0">
+                        <strong>Venue:</strong>
+                        {{ viva.venue }}
+                    </p>
+                {% endif %}
+            {% else %}
+                <p class="text-secondary mb-0">
+                    Viva has not been scheduled yet.
+                </p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
